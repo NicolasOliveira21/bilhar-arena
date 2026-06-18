@@ -4,12 +4,8 @@ import br.com.bilhararena.dto.MatchRequest;
 import br.com.bilhararena.dto.MatchResponse;
 import br.com.bilhararena.model.Match;
 import br.com.bilhararena.model.MatchEvent;
-import br.com.bilhararena.model.MatchEvent.EventType;
-import br.com.bilhararena.model.MatchEvent.PenaltyType;
-import br.com.bilhararena.model.Player;
 import br.com.bilhararena.repository.MatchEventRepository;
 import br.com.bilhararena.repository.MatchRepository;
-import br.com.bilhararena.repository.PlayerRepository;
 import br.com.bilhararena.service.AresService;
 import br.com.bilhararena.service.MatchService;
 import jakarta.validation.Valid;
@@ -28,18 +24,15 @@ public class MatchController {
 
     private final MatchService matchService;
     private final MatchEventRepository matchEventRepository;
-    private final PlayerRepository playerRepository;
     private final AresService aresService;
     private final MatchRepository matchRepository;
 
     public MatchController(MatchService matchService,
                            MatchEventRepository matchEventRepository,
-                           PlayerRepository playerRepository,
                            AresService aresService,
                            MatchRepository matchRepository) {
         this.matchService = matchService;
         this.matchEventRepository = matchEventRepository;
-        this.playerRepository = playerRepository;
         this.aresService = aresService;
         this.matchRepository = matchRepository;
     }
@@ -95,21 +88,9 @@ public class MatchController {
             Integer penaltyValue = (Integer) body.get("penaltyValue");
             String description = (String) body.get("description");
 
-            MatchEvent event = new MatchEvent();
-            event.setMatch(matchRepository.findById(matchId)
-                    .orElseThrow(() -> new IllegalArgumentException("Partida não encontrada")));
-            event.setEventType(EventType.valueOf(eventTypeStr.toUpperCase()));
-            event.setPlayer(playerId != null
-                    ? playerRepository.findById(playerId).orElse(null)
-                    : null);
-            event.setBallNumber(ballNumber);
-            if (penaltyTypeStr != null) {
-                event.setPenaltyType(PenaltyType.valueOf(penaltyTypeStr.toUpperCase()));
-            }
-            event.setPenaltyValue(penaltyValue);
-            event.setDescription(description);
-
-            event = matchEventRepository.save(event);
+            MatchEvent event = matchService.addEvent(
+                    matchId, playerId, eventTypeStr, ballNumber,
+                    penaltyTypeStr, penaltyValue, description);
 
             Map<String, Object> response = new HashMap<>();
             response.put("id", event.getId());
