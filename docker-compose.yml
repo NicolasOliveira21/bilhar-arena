@@ -34,6 +34,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-bilharadmin}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-bilhararena}
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      JWT_SECRET: ${JWT_SECRET:-bilhar-arena-dev-secret-key-nao-usar-em-producao-32chars}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-1800000}
+      JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
     ports:
       - "${API_PORT:-8082}:8080"
     healthcheck:
@@ -43,6 +46,11 @@ services:
       retries: 5
       start_period: 40s
     restart: unless-stopped
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   frontend:
     build:

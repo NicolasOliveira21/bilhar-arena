@@ -9,7 +9,7 @@ import java.util.UUID;
 
 @Repository
 public interface MatchEventRepository extends JpaRepository<MatchEvent, UUID> {
-    List<MatchEvent> findByMatch_IdOrderByCreatedAtAsc(UUID matchId);
+    List<MatchEvent> findByMatch_IdOrderByCreatedAtAscIdAsc(UUID matchId);
     List<MatchEvent> findByPlayer_Id(UUID playerId);
     List<MatchEvent> findByMatch_IdAndEventType(UUID matchId, MatchEvent.EventType eventType);
     List<MatchEvent> findByMatch_IdAndPlayer_Id(UUID matchId, UUID playerId);

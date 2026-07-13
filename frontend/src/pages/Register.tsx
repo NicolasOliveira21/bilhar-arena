@@ -42,8 +42,9 @@ export default function Register() {
         password: form.password,
         nickname: form.nickname,
       })
-      const { token, nickname, name } = res.data
+      const { token, refreshToken, nickname, name } = res.data
       localStorage.setItem('token', token)
+      if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
       localStorage.setItem('user', JSON.stringify({ nickname, name }))
       navigate('/')
     } catch (err: any) {

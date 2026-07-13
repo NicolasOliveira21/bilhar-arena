@@ -29,6 +29,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { to: '/new-match', label: 'Nova Partida' },
     { to: '/tournaments', label: 'Torneios' },
     { to: '/rulesets', label: 'Regras' },
+    { to: '/sponsors', label: 'Patrocinadores' },
   ]
 
   const isActive = (path: string) => location.pathname === path

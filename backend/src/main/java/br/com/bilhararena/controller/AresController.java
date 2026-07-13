@@ -51,7 +51,7 @@ public class AresController {
     public ResponseEntity<?> narrateLastEvent(@PathVariable UUID matchId) {
         try {
             List<MatchEvent> events =
-                    matchEventRepository.findByMatch_IdOrderByCreatedAtAsc(matchId);
+                    matchEventRepository.findByMatch_IdOrderByCreatedAtAscIdAsc(matchId);
             if (events.isEmpty()) {
                 return ResponseEntity.ok(Map.of(
                         "narration", "Nenhum evento registrado ainda.",
@@ -79,6 +79,26 @@ public class AresController {
         try {
             Map<String, Object> result = aresService.narrateTournament(tournamentId);
             return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/tournament/{tournamentId}/match/{matchId}")
+    public ResponseEntity<?> narrateTournamentMatch(
+            @PathVariable UUID tournamentId,
+            @PathVariable UUID matchId,
+            @RequestParam(defaultValue = "UPDATE") String event) {
+        try {
+            String narration;
+            if ("START".equalsIgnoreCase(event)) {
+                narration = aresService.narrateTournamentMatchStart(tournamentId, matchId);
+            } else if ("FINISH".equalsIgnoreCase(event)) {
+                narration = aresService.narrateTournamentMatchFinish(tournamentId, matchId);
+            } else {
+                narration = aresService.narrateTournamentMatchUpdate(tournamentId, matchId);
+            }
+            return ResponseEntity.ok(Map.of("narration", narration));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

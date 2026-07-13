@@ -24,3 +24,12 @@ Thumbs.db
 
 # Docker volumes
 postgres_data/
+
+# H2 local databases (runtime files)
+backend/data/
+*.mv.db
+*.trace.db
+
+# Dev helpers (not part of the product)
+converter_statnova.py
+start-bilhar-arena.sh

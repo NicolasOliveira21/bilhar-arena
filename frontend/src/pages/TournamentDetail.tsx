@@ -70,10 +70,14 @@ export default function TournamentDetail() {
   const [showDraw, setShowDraw] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [tournamentNarrationKey, setTournamentNarrationKey] = useState(0)
+  const [aresCustomText, setAresCustomText] = useState('')
+  const [aresEventKey, setAresEventKey] = useState(0)
+  const [finishing, setFinishing] = useState(false)
 
   // ── Edit modal state ──
   const [showEditModal, setShowEditModal] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showFinishConfirm, setShowFinishConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   const loadData = useCallback(async () => {
@@ -199,6 +203,39 @@ export default function TournamentDetail() {
     }
   }
 
+  const confirmFinishTournament = async () => {
+    if (!id) return
+    setFinishing(true)
+    try {
+      await tournamentsAPI.changeStatus(id, 'FINISHED')
+      setShowFinishConfirm(false)
+      await loadData()
+    } catch (err: any) {
+      setError(err?.response?.data?.error || 'Erro ao finalizar torneio')
+    } finally {
+      setFinishing(false)
+    }
+  }
+
+  const handleStartTournamentMatch = async (match: any) => {
+    try {
+      const res = await aresAPI.narrateTournamentMatch(id!, match.id, 'START')
+      setAresCustomText(res.data.narration || '')
+    } catch { /* silent */ }
+  }
+
+  const handleFinishTournamentMatch = async (match: any) => {
+    try {
+      const res = await aresAPI.narrateTournamentMatch(id!, match.id, 'FINISH')
+      setAresCustomText(res.data.narration || '')
+    } catch { /* silent */ }
+  }
+
+  const handleFinishTournament = async () => {
+    if (!id || !tournament) return
+    setShowFinishConfirm(true)
+  }
+
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto px-4 py-8 animate-pulse space-y-6">
@@ -249,6 +286,11 @@ export default function TournamentDetail() {
           <span className={`px-3 py-1 rounded-lg text-xs font-mono font-bold ${statusColor} bg-white/10`}>
             {statusLabels[tournament.status] || tournament.status}
           </span>
+          {tournament.status === 'IN_PROGRESS' && (
+            <NeonButton variant="neon" size="sm" onClick={handleFinishTournament}>
+              Finalizar Torneio
+            </NeonButton>
+          )}
           {isDraft && (
             <NeonButton variant="neon2" size="sm" onClick={() => setShowEditModal(true)}>
               Editar
@@ -505,6 +547,8 @@ export default function TournamentDetail() {
             matchId={`tournament-${id}`}
             personality="entusiasta"
             forceRefresh={tournamentNarrationKey}
+            customText={aresCustomText}
+            eventKey={aresEventKey}
           />
           <GlassCard>
             <div className="flex items-center justify-between mb-4">
@@ -521,6 +565,8 @@ export default function TournamentDetail() {
               rounds={bracketData.rounds}
               totalRounds={bracketData.totalRounds}
               onBracketRefresh={loadBracket}
+              onMatchStart={handleStartTournamentMatch}
+              onMatchFinish={handleFinishTournamentMatch}
             />
           </GlassCard>
         </>
@@ -547,6 +593,18 @@ export default function TournamentDetail() {
         loading={deleting}
         onConfirm={handleDeleteTournament}
         onCancel={() => setShowDeleteConfirm(false)}
+      />
+
+      {/* Finish Confirmation Modal */}
+      <ConfirmModal
+        open={showFinishConfirm}
+        title="Finalizar Torneio"
+        message={`Finalizar o torneio "${tournament?.name}"? Os resultados atuais serão mantidos.`}
+        variant="neon"
+        confirmLabel="Finalizar"
+        loading={finishing}
+        onConfirm={confirmFinishTournament}
+        onCancel={() => setShowFinishConfirm(false)}
       />
     </div>
   )

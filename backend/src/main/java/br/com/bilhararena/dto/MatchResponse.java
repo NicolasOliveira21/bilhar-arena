@@ -22,6 +22,8 @@ public class MatchResponse {
     private LocalDateTime startedAt;
     private LocalDateTime finishedAt;
     private boolean finished;
+    private UUID currentPlayerId;
+    private String currentPlayerNickname;
     private List<MatchEventDTO> events;
 
     // Getters and Setters
@@ -72,6 +74,12 @@ public class MatchResponse {
 
     public boolean isFinished() { return finished; }
     public void setFinished(boolean finished) { this.finished = finished; }
+
+    public UUID getCurrentPlayerId() { return currentPlayerId; }
+    public void setCurrentPlayerId(UUID currentPlayerId) { this.currentPlayerId = currentPlayerId; }
+
+    public String getCurrentPlayerNickname() { return currentPlayerNickname; }
+    public void setCurrentPlayerNickname(String currentPlayerNickname) { this.currentPlayerNickname = currentPlayerNickname; }
 
     public List<MatchEventDTO> getEvents() { return events; }
     public void setEvents(List<MatchEventDTO> events) { this.events = events; }

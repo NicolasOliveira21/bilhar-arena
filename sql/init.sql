@@ -153,6 +153,8 @@ CREATE TABLE IF NOT EXISTS tournament_matches (
 );
 
 -- Achievements (catalog)
+DROP TABLE IF EXISTS player_achievements CASCADE;
+DROP TABLE IF EXISTS achievements CASCADE;
 CREATE TABLE IF NOT EXISTS achievements (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(100) NOT NULL,
@@ -171,6 +173,16 @@ CREATE TABLE IF NOT EXISTS player_achievements (
     UNIQUE(player_id, achievement_id)
 );
 
+-- Design tokens (design system)
+CREATE TABLE IF NOT EXISTS design_tokens (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    namespace VARCHAR(50) NOT NULL,
+    token_key VARCHAR(100) NOT NULL,
+    token_value VARCHAR(500) NOT NULL,
+    type VARCHAR(30) NOT NULL,
+    group_name VARCHAR(50) NOT NULL
+);
+
 -- Voice settings
 CREATE TABLE IF NOT EXISTS voice_settings (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -184,6 +196,24 @@ CREATE TABLE IF NOT EXISTS voice_settings (
     narrate_pregos BOOLEAN DEFAULT true,
     narrate_results BOOLEAN DEFAULT true,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Sponsors (TV Experience)
+CREATE TABLE IF NOT EXISTS sponsors (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    logo TEXT,
+    website VARCHAR(500),
+    display_order INTEGER DEFAULT 0,
+    enabled BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tournament-Sponsor relationship
+CREATE TABLE IF NOT EXISTS tournament_sponsors (
+    tournament_id UUID NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+    sponsor_id UUID NOT NULL REFERENCES sponsors(id) ON DELETE CASCADE,
+    PRIMARY KEY (tournament_id, sponsor_id)
 );
 
 -- ============================================

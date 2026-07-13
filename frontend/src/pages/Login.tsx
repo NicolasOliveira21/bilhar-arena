@@ -22,8 +22,9 @@ export default function Login() {
 
     try {
       const res = await authAPI.login(form)
-      const { token, nickname, name } = res.data
+      const { token, refreshToken, nickname, name } = res.data
       localStorage.setItem('token', token)
+      if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
       localStorage.setItem('user', JSON.stringify({ nickname, name }))
       navigate('/')
     } catch (err: any) {

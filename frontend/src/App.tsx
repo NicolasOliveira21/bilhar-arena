@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Outlet } from 'react-router-dom'
 import Layout from './components/Layout'
 import ErrorBoundary from './components/ErrorBoundary'
 import { ToastProvider } from './components/ErrorToast'
@@ -17,13 +17,23 @@ import TournamentDetail from './pages/TournamentDetail'
 import TournamentEdit from './pages/TournamentEdit'
 import Achievements from './pages/Achievements'
 import Settings from './pages/Settings'
+import TVPage from './pages/TVPage'
+import PublicTournamentPage from './pages/PublicTournamentPage'
+import SponsorsPage from './pages/SponsorsPage'
 
 export default function App() {
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <Layout>
-          <Routes>
+        <Routes>
+          {/* TV Page - NO Layout (fullscreen, no nav, no footer) */}
+          <Route path="/tv" element={<TVPage />} />
+
+          {/* Public Tournament Page - NO Layout (standalone minimal) */}
+          <Route path="/tournament/:id/public" element={<PublicTournamentPage />} />
+
+          {/* Authenticated pages WITH Layout */}
+          <Route element={<LayoutWrapper />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -39,9 +49,18 @@ export default function App() {
             <Route path="/tournaments/:id/edit" element={<TournamentEdit />} />
             <Route path="/achievements" element={<Achievements />} />
             <Route path="/settings" element={<Settings />} />
-          </Routes>
-        </Layout>
+            <Route path="/sponsors" element={<SponsorsPage />} />
+          </Route>
+        </Routes>
       </ToastProvider>
     </ErrorBoundary>
+  )
+}
+
+function LayoutWrapper() {
+  return (
+    <Layout>
+      <Outlet />
+    </Layout>
   )
 }

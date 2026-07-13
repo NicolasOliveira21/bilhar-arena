@@ -3,14 +3,14 @@ import GlassCard from './GlassCard'
 
 interface MatchSummary {
   id: number
-  player1Name: string
-  player2Name: string
-  score1: number
-  score2: number
-  status: string
+  player1Nickname: string
+  player2Nickname: string
+  scores?: string
   mode?: string
-  createdAt: string
-  winnerName?: string
+  startedAt?: string
+  finishedAt?: string
+  finished?: boolean
+  winnerNickname?: string
 }
 
 interface MatchCardProps {
@@ -30,11 +30,23 @@ export default function MatchCard({ match }: MatchCardProps) {
     CANCELADA: 'Cancelada',
   }
 
-  const borderColor = statusColors[match.status] || 'border-l-border'
-  const isLive = match.status === 'EM_ANDAMENTO'
+  const isLive = !match.finished
+  const statusKey = isLive ? 'EM_ANDAMENTO' : 'FINALIZADA'
+  const borderColor = statusColors[statusKey] || 'border-l-border'
 
-  const formatDate = (dateStr: string) => {
+  // Parse scores string ("3x2") into numbers
+  let score1 = 0
+  let score2 = 0
+  if (match.scores) {
+    const parts = match.scores.split('x')
+    score1 = parseInt(parts[0]) || 0
+    score2 = parseInt(parts[1]) || 0
+  }
+
+  const formatDate = (dateStr?: string) => {
+    if (!dateStr) return ''
     const d = new Date(dateStr)
+    if (isNaN(d.getTime())) return ''
     return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: 'short',
@@ -57,7 +69,7 @@ export default function MatchCard({ match }: MatchCardProps) {
                   LIVE
                 </span>
               )}
-              <span className="text-xs text-muted font-mono">{formatDate(match.createdAt)}</span>
+              <span className="text-xs text-muted font-mono">{formatDate(match.startedAt || match.finishedAt)}</span>
               {match.mode && (
                 <span className="text-xs text-muted/50 font-body">{match.mode}</span>
               )}
@@ -65,24 +77,24 @@ export default function MatchCard({ match }: MatchCardProps) {
             <div className="flex items-center gap-4">
               {/* Player 1 */}
               <div className="flex-1 text-right">
-                <p className={`font-body font-semibold text-sm ${match.score1 > match.score2 ? 'text-neon' : 'text-text'}`}>
-                  {match.player1Name}
+                <p className={`font-body font-semibold text-sm ${score1 > score2 ? 'text-neon' : 'text-text'}`}>
+                  {match.player1Nickname}
                 </p>
               </div>
               {/* Score */}
               <div className="flex items-center gap-2 px-4">
-                <span className={`font-mono text-2xl font-bold ${match.score1 > match.score2 ? 'text-neon' : 'text-text'}`}>
-                  {match.score1}
+                <span className={`font-mono text-2xl font-bold ${score1 > score2 ? 'text-neon' : 'text-text'}`}>
+                  {score1}
                 </span>
                 <span className="text-muted font-mono text-sm">x</span>
-                <span className={`font-mono text-2xl font-bold ${match.score2 > match.score1 ? 'text-neon' : 'text-text'}`}>
-                  {match.score2}
+                <span className={`font-mono text-2xl font-bold ${score2 > score1 ? 'text-neon' : 'text-text'}`}>
+                  {score2}
                 </span>
               </div>
               {/* Player 2 */}
               <div className="flex-1 text-left">
-                <p className={`font-body font-semibold text-sm ${match.score2 > match.score1 ? 'text-neon' : 'text-text'}`}>
-                  {match.player2Name}
+                <p className={`font-body font-semibold text-sm ${score2 > score1 ? 'text-neon' : 'text-text'}`}>
+                  {match.player2Nickname}
                 </p>
               </div>
             </div>

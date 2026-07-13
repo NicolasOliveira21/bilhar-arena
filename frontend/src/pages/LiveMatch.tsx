@@ -34,6 +34,8 @@ interface MatchResponse {
   finishedAt?: string
   finished: boolean
   events: MatchEventDTO[]
+  currentPlayerId?: string
+  currentPlayerNickname?: string
 }
 
 function parseScore(scores: string | undefined, playerNum: 1 | 2): number {
@@ -171,6 +173,41 @@ export default function LiveMatch() {
     }
   }
 
+  const addPrego = async (playerNum: 1 | 2) => {
+    if (!match || !id) return
+    const playerId = playerNum === 1 ? match.player1Id : match.player2Id
+    try {
+      await matchesAPI.addEvent(id, {
+        eventType: 'PREGO',
+        playerId,
+        description: 'Prego',
+      })
+      setEventCounter((c) => c + 1)
+      fetchMatch()
+    } catch {
+      // silent
+    }
+  }
+
+  const addTimeout = async () => {
+    if (!match || !id) return
+    try {
+      await matchesAPI.addEvent(id, {
+        eventType: 'TIMEOUT',
+        description: 'Timeout',
+      })
+      setTimerRunning(false)
+      setEventCounter((c) => c + 1)
+      fetchMatch()
+    } catch {
+      // silent
+    }
+  }
+
+  const resumeTimer = () => {
+    setTimerRunning(true)
+  }
+
   const handleFinish = async () => {
     if (!match || !id) return
     const s1 = score1
@@ -222,6 +259,11 @@ export default function LiveMatch() {
   const isLive = !match.finished
   const isFinished = match.finished
 
+  // Turn indicator logic
+  const isP1Turn = isLive && match.currentPlayerId === match.player1Id
+  const isP2Turn = isLive && match.currentPlayerId === match.player2Id
+  const turnDefined = isLive && !!match.currentPlayerId
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
@@ -238,10 +280,20 @@ export default function LiveMatch() {
         <div className="flex items-center gap-3">
           {isLive && (
             <GlassCard className="px-4 py-2 flex items-center gap-2">
-              <svg className="w-4 h-4 text-neon2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className={`w-4 h-4 ${timerRunning ? 'text-neon2' : 'text-warning'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span className="font-mono text-lg text-neon2 font-bold">{formatTime(elapsed)}</span>
+              <span className={`font-mono text-lg font-bold ${timerRunning ? 'text-neon2' : 'text-warning animate-pulse'}`}>
+                {formatTime(elapsed)}
+              </span>
+              {!timerRunning && (
+                <NeonButton variant="warning" size="sm" onClick={resumeTimer}>
+                  <svg className="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  </svg>
+                  Retomar
+                </NeonButton>
+              )}
             </GlassCard>
           )}
         </div>
@@ -266,9 +318,14 @@ export default function LiveMatch() {
           <div className="flex items-center justify-center gap-8 md:gap-16 mb-8">
             {/* Player 1 */}
             <div className="text-center flex-1">
-              <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-neon to-neon2 flex items-center justify-center font-title font-bold text-xl text-bg">
+              <div className={`w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center font-title font-bold text-xl text-bg transition-all duration-300 ${isP1Turn ? 'bg-gradient-to-br from-neon to-neon2 shadow-[0_0_16px_rgba(0,255,136,0.4)] ring-2 ring-neon/50 animate-pulse' : 'bg-gradient-to-br from-neon to-neon2'}`}>
                 {match.player1Nickname[0]?.toUpperCase() || '?'}
               </div>
+              {isP1Turn && (
+                <span className="inline-block mb-1 px-2 py-0.5 text-[10px] font-mono font-bold tracking-widest uppercase bg-neon/20 text-neon border border-neon/40 rounded-full animate-pulse">
+                  SUA VEZ
+                </span>
+              )}
               <h2 className={`font-title text-lg md:text-xl ${score1 > score2 ? 'text-neon' : 'text-text'}`}>
                 {match.player1Nickname}
               </h2>
@@ -300,18 +357,19 @@ export default function LiveMatch() {
 
           {/* Action Buttons — only for COMPLETO mode live matches */}
           {isLive && match.mode === 'COMPLETO' && (
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-5">
+              {/* Score buttons row */}
               <div className="flex items-center gap-4">
-                {/* Player 1 actions */}
+                {/* Player 1 score actions */}
                 <div className="flex gap-2">
                   <NeonButton variant="neon" size="lg" onClick={() => addScore(1)}>+1</NeonButton>
                   <NeonButton variant="neon" size="lg" onClick={() => addScore(1, 2)}>+2</NeonButton>
                   <NeonButton variant="neon" size="lg" onClick={() => addScore(1, 3)}>+3</NeonButton>
                 </div>
 
-                <span className="text-muted font-title text-sm">AÇÕES</span>
+                <span className="text-muted font-title text-xs tracking-wider uppercase px-2">PLACAR</span>
 
-                {/* Player 2 actions */}
+                {/* Player 2 score actions */}
                 <div className="flex gap-2">
                   <NeonButton variant="neon2" size="lg" onClick={() => addScore(2)}>+1</NeonButton>
                   <NeonButton variant="neon2" size="lg" onClick={() => addScore(2, 2)}>+2</NeonButton>
@@ -319,15 +377,44 @@ export default function LiveMatch() {
                 </div>
               </div>
 
+              {/* Infractions row */}
               <div className="flex items-center gap-3 flex-wrap justify-center">
                 <NeonButton variant="danger" size="md" onClick={() => addFoul(1)}>Falta P1</NeonButton>
                 <NeonButton variant="danger" size="md" onClick={() => addFoul(2)}>Falta P2</NeonButton>
+                <span className="text-muted font-title text-xs tracking-wider uppercase">·</span>
                 <NeonButton variant="gold" size="sm" onClick={() => addPenalty(1, 'DIRETA')}>+2 P1</NeonButton>
                 <NeonButton variant="gold" size="sm" onClick={() => addPenalty(2, 'DIRETA')}>+2 P2</NeonButton>
                 <NeonButton variant="gold" size="sm" onClick={() => addPenalty(1, 'INDIRETA')}>+1 P1</NeonButton>
                 <NeonButton variant="gold" size="sm" onClick={() => addPenalty(2, 'INDIRETA')}>+1 P2</NeonButton>
-                <NeonButton variant="gold" size="md" onClick={handleFinish} loading={finishing}>
-                  Finalizar
+              </div>
+
+              {/* Special events row */}
+              <div className="flex items-center gap-3 flex-wrap justify-center">
+                <NeonButton variant="neon3" size="md" onClick={() => addPrego(1)}>
+                  <svg className="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Prego P1
+                </NeonButton>
+                <NeonButton variant="neon3" size="md" onClick={() => addPrego(2)}>
+                  <svg className="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Prego P2
+                </NeonButton>
+                <span className="text-muted font-title text-xs tracking-wider uppercase">·</span>
+                <NeonButton variant="warning" size="md" onClick={addTimeout}>
+                  <svg className="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Timeout
+                </NeonButton>
+              </div>
+
+              {/* Finish button */}
+              <div className="pt-2">
+                <NeonButton variant="gold" size="lg" onClick={handleFinish} loading={finishing}>
+                  Finalizar Partida
                 </NeonButton>
               </div>
             </div>
@@ -391,30 +478,45 @@ export default function LiveMatch() {
             </p>
           ) : (
             <div className="space-y-2">
-              {match.events.map((event) => (
-                <div
-                  key={event.id}
-                  className="flex items-start gap-3 p-2 rounded-lg hover:bg-white/5 transition-colors"
-                >
-                  <div className={`w-2 h-2 mt-1.5 rounded-full flex-shrink-0 ${
-                    event.eventType === 'FOUL' || event.eventType === 'PENALTY' ? 'bg-danger' : 'bg-neon'
-                  }`} />
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-body ${
-                      event.eventType === 'FOUL' || event.eventType === 'PENALTY' ? 'text-danger' : 'text-text'
-                    }`}>
-                      {event.playerNickname && `${event.playerNickname}: `}
-                      {event.description || event.eventType}
-                    </p>
-                    <p className="text-[10px] text-muted font-mono">
-                      {event.ballNumber && `Bola ${event.ballNumber}`}
-                      {event.ballNumber && event.penaltyValue && ' · '}
-                      {event.penaltyValue && `+${event.penaltyValue} penalidade`}
-                      {event.penaltyType && ` (${event.penaltyType})`}
-                    </p>
+              {match.events.map((event) => {
+                const isFoulOrPenalty = event.eventType === 'FOUL' || event.eventType === 'PENALTY'
+                const isPrego = event.eventType === 'PREGO'
+                const isTimeout = event.eventType === 'TIMEOUT'
+
+                let dotColor = 'bg-neon'
+                let textColor = 'text-text'
+                if (isFoulOrPenalty) {
+                  dotColor = 'bg-danger'
+                  textColor = 'text-danger'
+                } else if (isPrego) {
+                  dotColor = 'bg-neon3'
+                  textColor = 'text-neon3'
+                } else if (isTimeout) {
+                  dotColor = 'bg-muted'
+                  textColor = 'text-muted'
+                }
+
+                return (
+                  <div
+                    key={event.id}
+                    className="flex items-start gap-3 p-2 rounded-lg hover:bg-white/5 transition-colors"
+                  >
+                    <div className={`w-2 h-2 mt-1.5 rounded-full flex-shrink-0 ${dotColor}`} />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-body ${textColor}`}>
+                        {event.playerNickname && `${event.playerNickname}: `}
+                        {event.description || event.eventType}
+                      </p>
+                      <p className="text-[10px] text-muted font-mono">
+                        {event.ballNumber && `Bola ${event.ballNumber}`}
+                        {event.ballNumber && event.penaltyValue && ' · '}
+                        {event.penaltyValue && `+${event.penaltyValue} penalidade`}
+                        {event.penaltyType && ` (${event.penaltyType})`}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </GlassCard>

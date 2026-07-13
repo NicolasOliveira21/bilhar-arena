@@ -106,7 +106,7 @@ public class MatchController {
     @GetMapping("/{matchId}/events")
     public ResponseEntity<List<MatchEvent>> getEvents(@PathVariable UUID matchId) {
         return ResponseEntity.ok(
-                matchEventRepository.findByMatch_IdOrderByCreatedAtAsc(matchId));
+                matchEventRepository.findByMatch_IdOrderByCreatedAtAscIdAsc(matchId));
     }
 
     @PutMapping("/{id}/finish")

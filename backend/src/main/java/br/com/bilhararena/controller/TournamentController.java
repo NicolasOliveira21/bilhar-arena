@@ -4,6 +4,7 @@ import br.com.bilhararena.model.Tournament;
 import br.com.bilhararena.model.TournamentPlayer;
 import br.com.bilhararena.service.BracketService;
 import br.com.bilhararena.service.TournamentService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -74,9 +75,25 @@ public class TournamentController {
             @PathVariable UUID playerId) {
         try {
             TournamentPlayer tp = tournamentService.registerPlayer(tournamentId, playerId);
-            return ResponseEntity.status(HttpStatus.CREATED).body(tp);
+
+            // Return a Map instead of the entity to avoid lazy loading issues
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", tp.getId());
+            response.put("tournamentId", tournamentId);
+            response.put("playerId", playerId);
+            response.put("seed", tp.getSeed());
+            response.put("eliminated", tp.isEliminated());
+            response.put("registeredAt", tp.getRegisteredAt());
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Jogador já está inscrito neste torneio"));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Erro interno ao registrar jogador"));
         }
     }
 
@@ -91,9 +108,20 @@ public class TournamentController {
             }
             TournamentPlayer tp = tournamentService.registerPlayerDirect(
                     tournamentId, nickname.trim(), body.getOrDefault("city", ""));
-            return ResponseEntity.status(HttpStatus.CREATED).body(tp);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("id", tp.getId());
+            response.put("tournamentId", tournamentId);
+            response.put("nickname", tp.getTempNickname());
+            response.put("seed", tp.getSeed());
+            response.put("registeredAt", tp.getRegisteredAt());
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Erro interno ao registrar jogador"));
         }
     }
 

@@ -118,8 +118,8 @@ export default function AresNarration({
       window.speechSynthesis.cancel()
       const utterance = new SpeechSynthesisUtterance(message)
       utterance.lang = 'pt-BR'
-      utterance.rate = 0.95
-      utterance.pitch = 0.95
+      utterance.rate = 0.82
+      utterance.pitch = 0.90
       const voices = window.speechSynthesis.getVoices()
       const ptVoice = voices.find(v => v.lang.startsWith('pt'))
       if (ptVoice) utterance.voice = ptVoice
@@ -234,6 +234,10 @@ export default function AresNarration({
     if (eventKey === lastEventKeyRef.current) return
     lastEventKeyRef.current = eventKey
 
+    // Skip for tournament matches — handled by customText
+    const isTournament = typeof matchId === 'string' && matchId.startsWith('tournament-')
+    if (isTournament) return
+
     const fetchAndSpeak = async () => {
       try {
         const res = await aresAPI.narrate(matchId)
@@ -265,7 +269,9 @@ export default function AresNarration({
         const narrationText = res.data.narration || res.data.text || ''
         if (narrationText && narrationText !== lastSpokenRef.current) {
           setText(narrationText)
-          speak(narrationText) // forceRefresh is triggered by user clicking 🏆, OK to speak
+          // No SPEAK for tournament — customText effect handles match-specific speech.
+          // For regular matches the user clicked 🏆 so it's OK to speak.
+          if (!isTournament) speak(narrationText)
         }
       } catch {
         // silent
@@ -273,6 +279,13 @@ export default function AresNarration({
     }
     fetchAndSpeak()
   }, [forceRefresh, matchId, speak])
+
+  // Speak custom text when provided (external trigger)
+  useEffect(() => {
+    if (!customText || customText === lastSpokenRef.current) return
+    setText(customText)
+    speak(customText)
+  }, [customText, speak])
 
   const toggleVoice = () => {
     if (voiceEnabled) {

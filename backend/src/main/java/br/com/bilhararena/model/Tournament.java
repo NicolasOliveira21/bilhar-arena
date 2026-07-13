@@ -1,8 +1,10 @@
 package br.com.bilhararena.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -45,6 +47,14 @@ public class Tournament {
     @Transient
     private int currentPlayers;
 
+    @ManyToMany
+    @JoinTable(
+        name = "tournament_sponsors",
+        joinColumns = @JoinColumn(name = "tournament_id"),
+        inverseJoinColumns = @JoinColumn(name = "sponsor_id")
+    )
+    private Set<Sponsor> sponsors;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -80,4 +90,8 @@ public class Tournament {
     @JsonProperty
     public int getCurrentPlayers() { return currentPlayers; }
     public void setCurrentPlayers(int currentPlayers) { this.currentPlayers = currentPlayers; }
+
+    @JsonIgnore
+    public Set<Sponsor> getSponsors() { return sponsors; }
+    public void setSponsors(Set<Sponsor> sponsors) { this.sponsors = sponsors; }
 }

@@ -28,9 +28,11 @@ interface BracketProps {
   rounds: Record<number, MatchData[]>
   totalRounds: number
   onBracketRefresh?: () => void
+  onMatchStart?: (match: MatchData) => void
+  onMatchFinish?: (match: MatchData) => void
 }
 
-export default function TournamentBracket({ tournamentId, rounds, totalRounds, onBracketRefresh }: BracketProps) {
+export default function TournamentBracket({ tournamentId, rounds, totalRounds, onBracketRefresh, onMatchStart, onMatchFinish }: BracketProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [dragStart, setDragStart] = useState({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 })
@@ -75,6 +77,12 @@ export default function TournamentBracket({ tournamentId, rounds, totalRounds, o
   const startMatch = (matchId: string) => {
     setActiveTimers(prev => ({ ...prev, [matchId]: true }))
     setMatchTimers(prev => ({ ...prev, [matchId]: 0 }))
+    // Find match data for narration
+    const roundKey = sortedRoundKeys.find(k => rounds[k]?.some(m => m.id === matchId))
+    if (roundKey !== undefined) {
+      const match = rounds[roundKey]?.find(m => m.id === matchId)
+      if (match && onMatchStart) onMatchStart(match)
+    }
   }
 
   // Timer effect
@@ -121,6 +129,7 @@ export default function TournamentBracket({ tournamentId, rounds, totalRounds, o
       if (winnerId) payload.winnerId = winnerId
 
       const res = await tournamentsAPI.advanceMatch(tournamentId, matchId, payload)
+      if (onMatchFinish && match) onMatchFinish(match)
       if (onBracketRefresh) onBracketRefresh()
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || 'Erro desconhecido'

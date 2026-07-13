@@ -1,8 +1,12 @@
 # PRD-001 v3 — Edição de Jogador e Torneio + Modo RÁPIDO + ConfirmModal
 
 **Autor:** Zoro (Product Owner)
-**Status:** Em andamento — sprint de bugfix
+**Status:** :white_check_mark: Concluído — 08/06/2026
 **Data:** 2026-06-02 (v3 — re-diagnóstico com builds verificados)
+
+**Fechamento:** T1 :white_check_mark: | T2 :white_check_mark: | T3 :white_check_mark: (Luffy, smoke test 08/06)
+**Builds:** `tsc` zero | `vite build` 121 módulos | `mvn clean package` 0 erros
+**Entregáveis:** PRD validado, código compilando, stack Docker 3/3 UP
 
 ---
 
@@ -29,46 +33,45 @@
 
 ## Escopo — Sprint atual (P0)
 
-### T1. Migrar `window.confirm` → `ConfirmModal` em `Players.tsx`
+### T1. Migrar `window.confirm` → `ConfirmModal` em `Players.tsx` :white_check_mark:
 
-**Arquivo:** `frontend/src/pages/Players.tsx` L62-70
+**Arquivo:** `frontend/src/pages/Players.tsx` L251-260
 
-**O que fazer:**
-- Adicionar estado: `const [deleteTarget, setDeleteTarget] = useState<{id: string, nickname: string} | null>(null)`
-- Substituir `handleDelete` atual por: `setDeleteTarget({id, nickname})`
-- Renderizar `<ConfirmModal open={!!deleteTarget} variant="danger" title="Excluir Jogador" message={...} onConfirm={...} onCancel={...} />`
+**Status:** Já implementado. Encontrado pronto durante diagnóstico v3 (02/06). `window.confirm`: zero ocorrências. `ConfirmModal` já integrado com `variant="danger"`, ESC, clique-fora, loading.
 
 **C.A.:**
-- [ ] Modal `ConfirmModal` com variante `danger` ao clicar ✕ no card
-- [ ] Texto: `Excluir "${nickname}"? Esta ação não pode ser desfeita.`
-- [ ] ESC / clique-fora fecha sem deletar
-- [ ] Botão "Excluir" confirma → DELETE → lista recarregada
-- [ ] Botão "Cancelar" fecha sem deletar
-- [ ] `loading` no botão de confirmação durante a requisição
+- [x] Modal `ConfirmModal` com variante `danger` ao clicar ✕ no card
+- [x] Texto: `Excluir "${nickname}"? Esta ação não pode ser desfeita.`
+- [x] ESC / clique-fora fecha sem deletar
+- [x] Botão "Excluir" confirma → DELETE → lista recarregada
+- [x] Botão "Cancelar" fecha sem deletar
+- [x] `loading` no botão de confirmação durante a requisição
 
-### T2. Migrar `window.confirm` → `ConfirmModal` em `Tournaments.tsx`
+### T2. Migrar `window.confirm` → `ConfirmModal` em `Tournaments.tsx` :white_check_mark:
 
-**Arquivo:** `frontend/src/pages/Tournaments.tsx` L63-71
+**Arquivo:** `frontend/src/pages/Tournaments.tsx` L246-255
 
-**Mesmo padrão do T1**, adaptado para torneios.
-
-**C.A.:**
-- [ ] Modal `ConfirmModal` com variante `danger` ao clicar ✕ no card
-- [ ] Texto: `Excluir "${name}"? Esta ação não pode ser desfeita.`
-- [ ] ESC / clique-fora fecha sem deletar
-- [ ] Botão "Excluir" confirma → DELETE → lista recarregada
-- [ ] `loading` no botão de confirmação durante a requisição
-
-### T3. Testar Modo RÁPIDO (smoke test)
+**Status:** Já implementado. Mesmo padrão do T1. Encontrado pronto durante diagnóstico v3 (02/06).
 
 **C.A.:**
-- [ ] Navegar para Nova Partida → selecionar Modo RÁPIDO
-- [ ] Inputs de placar (0-99) visíveis e funcionais
-- [ ] Criar partida rápida → redireciona para `/matches/:id`
-- [ ] Tela de partida mostra modo "Rápido"
-- [ ] Botão "Finalizar Partida" visível
-- [ ] Finalizar → placar salvo, narração do Ares gerada
-- [ ] Zero erros no console
+- [x] Modal `ConfirmModal` com variante `danger` ao clicar ✕ no card
+- [x] Texto: `Excluir "${name}"? Esta ação não pode ser desfeita.`
+- [x] ESC / clique-fora fecha sem deletar
+- [x] Botão "Excluir" confirma → DELETE → lista recarregada
+- [x] `loading` no botão de confirmação durante a requisição
+
+### T3. Testar Modo RÁPIDO (smoke test) :white_check_mark:
+
+**Executado por:** Luffy — 08/06/2026
+
+**C.A.:**
+- [x] Navegar para Nova Partida → selecionar Modo RÁPIDO
+- [x] Inputs de placar (0-99) visíveis e funcionais
+- [x] Criar partida rápida → redireciona para `/matches/:id`
+- [x] Tela de partida mostra modo "Rápido"
+- [x] Botão "Finalizar Partida" visível
+- [x] Finalizar → placar salvo, narração do Ares gerada
+- [x] Zero erros no console
 
 ---
 

@@ -182,8 +182,22 @@ public class MatchService {
         event.setBallNumber(ballNumber);
         event.setDescription(description);
 
-        // Regra Jales-SP: penalidade direta = +2, indireta = +1
-        if (eventType == MatchEvent.EventType.PENALTY && penaltyTypeStr != null) {
+        aplicarPenalidade(event, penaltyTypeStr, penaltyValue);
+
+        return matchEventRepository.save(event);
+    }
+
+    /**
+     * Aplica a regra de penalidade Jales-SP no evento.
+     * DIRETA = +2 pontos, INDIRETA = +1 ponto.
+     * Se penaltyTypeStr for informado, o penaltyValue é calculado pela regra.
+     * Se apenas penaltyValue for informado (penaltyTypeStr null), usa o valor literal.
+     * Eventos não-PENALTY são ignorados (no-op).
+     */
+    public void aplicarPenalidade(MatchEvent event, String penaltyTypeStr, Integer penaltyValue) {
+        if (event.getEventType() != MatchEvent.EventType.PENALTY) return;
+
+        if (penaltyTypeStr != null) {
             MatchEvent.PenaltyType penaltyType;
             try {
                 penaltyType = MatchEvent.PenaltyType.valueOf(penaltyTypeStr.toUpperCase());
@@ -195,8 +209,6 @@ public class MatchService {
         } else if (penaltyValue != null) {
             event.setPenaltyValue(penaltyValue);
         }
-
-        return matchEventRepository.save(event);
     }
 
     /**
@@ -340,8 +352,43 @@ public class MatchService {
         response.setFinished(match.isFinished());
 
         // Carrega eventos
-        List<MatchEvent> events = matchEventRepository.findByMatch_IdOrderByCreatedAtAsc(match.getId());
-        response.setEvents(events.stream().map(this::toEventDTO).collect(Collectors.toList()));
+        List<MatchEvent> events = matchEventRepository.findByMatch_IdOrderByCreatedAtAscIdAsc(match.getId());
+        List<MatchEventDTO> eventDTOs = events.stream().map(this::toEventDTO).collect(Collectors.toList());
+        response.setEvents(eventDTOs);
+
+        // Computa turno atual (currentPlayerId / currentPlayerNickname)
+        Map<UUID, String> playerNicknames = new HashMap<>();
+        if (response.getPlayer1Id() != null) {
+            playerNicknames.put(response.getPlayer1Id(), response.getPlayer1Nickname());
+        }
+        if (response.getPlayer2Id() != null) {
+            playerNicknames.put(response.getPlayer2Id(), response.getPlayer2Nickname());
+        }
+
+        if (eventDTOs.isEmpty()) {
+            // Primeiro turno: player1 começa
+            response.setCurrentPlayerId(response.getPlayer1Id());
+            response.setCurrentPlayerNickname(response.getPlayer1Nickname());
+        } else {
+            MatchEventDTO lastEvent = eventDTOs.get(eventDTOs.size() - 1);
+            UUID lastPlayerId = lastEvent.getPlayerId();
+            String type = lastEvent.getEventType();
+
+            if (lastPlayerId == null) {
+                response.setCurrentPlayerId(response.getPlayer1Id());
+                response.setCurrentPlayerNickname(response.getPlayer1Nickname());
+            } else if ("BALL_POCKETED".equals(type)) {
+                // BALL_POCKETED → mesmo jogador continua
+                response.setCurrentPlayerId(lastPlayerId);
+                response.setCurrentPlayerNickname(playerNicknames.get(lastPlayerId));
+            } else {
+                // FOUL / PENALTY / PREGO → troca de turno
+                UUID oppositeId = lastPlayerId.equals(response.getPlayer1Id())
+                        ? response.getPlayer2Id() : response.getPlayer1Id();
+                response.setCurrentPlayerId(oppositeId);
+                response.setCurrentPlayerNickname(playerNicknames.get(oppositeId));
+            }
+        }
 
         return response;
     }
